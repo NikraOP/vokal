@@ -687,3 +687,65 @@ dialog:has(.playlist:not([hidden])) video { width:100%; max-height:56dvh; aspect
   @keyframes soft-fade { from { opacity:0 } to { opacity:1 } }
   .portfolio-summary h2.enter-view { animation:soft-fade .75s ease-out backwards }
 }
+
+/* Мобильная обложка, меню и безопасные поля экрана */
+html { background:var(--wine) }
+@media(max-width:760px) {
+  .hero { --mobile-width:min(calc(100% - 2 * var(--gutter)),480px); padding:env(safe-area-inset-top) 0 max(68px,16vw); justify-content:center }
+  .hero .cover { display:contents }
+  .hero .cover > :not(.portrait), .hero header { width:var(--mobile-width); margin-inline:auto; z-index:1; position:relative }
+  .hero .cover .portrait { order:-1; width:min(var(--mobile-width),46svh); align-self:center; margin:clamp(34px,9vw,50px) auto clamp(16px,4.8vw,25px) }
+  .hero .cover .portrait::before { width:85%; top:50% }
+  .hero header { z-index:5; min-height:58px }
+  .hero .cover h1 { margin-top:28px; font-size:min(11.45vw,55px) }
+  .hero .cover p { margin-top:22px; max-width:480px; padding:0 }
+  .hero .cover .actions { margin-top:24px; padding:0; display:grid; grid-template-columns:auto auto }
+  .hero .music { bottom:0; width:min(104vw,560px) }
+  #contacts .music { bottom:18px; width:min(100%,560px) }
+  .contact { padding-bottom:clamp(108px,25vw,160px) }
+  footer .site-footer { padding-bottom:calc(24px + env(safe-area-inset-bottom)) }
+  .bio .bio-visual h3 { align-self:flex-start; margin:0 0 16px }
+  .bio .bio-visual .bio-photo, .bio:has(details[open]) .bio-visual .bio-photo {
+    width:100%; max-width:380px; height:auto; aspect-ratio:1/1.1; align-self:flex-start; margin-bottom:18px
+  }
+  .bio-copy details { overflow-anchor:none; display:flow-root }
+  html.menu-open,html.menu-open body { overflow:hidden; overscroll-behavior:none }
+  .menu-open .hero { overflow:visible }
+  .menu-open .hero header .mark,.menu-open .hero header .menu {
+    position:fixed; top:calc(12px + env(safe-area-inset-top)); z-index:3; animation:none
+  }
+  .menu-open .hero header .mark { left:var(--gutter) }
+  .menu-open .hero header .menu { right:var(--gutter) }
+  .menu[aria-expanded=true] + #nav {
+    position:fixed; inset:0; z-index:2; height:100vh; height:100dvh; width:100%;
+    background:var(--wine); display:flex; flex-direction:column; flex-wrap:nowrap;
+    overflow:auto; overscroll-behavior:contain;
+    padding:calc(80px + env(safe-area-inset-top)) var(--gutter) calc(32px + env(safe-area-inset-bottom))
+  }
+  .menu[aria-expanded=true] + #nav a {
+    flex:none; width:100%; min-height:clamp(54px,10svh,94px); font-size:clamp(26px,7.5vw,36px)
+  }
+  .menu-open #nav a:first-child { margin-top:auto }
+  .menu-open #nav a:last-child { margin-bottom:auto; border-bottom:1px solid var(--light) }
+  .menu-open #nav::before { content:""; position:fixed; inset:0 0 auto; height:calc(68px + env(safe-area-inset-top)); z-index:2; background:var(--wine) }
+  .hero .cover .portrait img { animation-delay:0s }
+}
+@media(max-width:760px) and (max-height:740px) {
+  .hero .cover .portrait { width:min(var(--mobile-width),38svh); margin-block:24px 12px }
+  .hero .cover h1 { margin-top:20px }
+  .hero .cover p,.hero .cover .actions { margin-top:16px }
+}
+@media(max-width:760px) and (orientation:landscape) {
+  .hero .cover .portrait { width:min(var(--mobile-width),64svh) }
+}
+html:has(dialog[open]) { overscroll-behavior:none }
+dialog { overscroll-behavior:contain }
+dialog:has(.viewer img:not([hidden])) { touch-action:none }
+.viewer:has(img:not([hidden])) { overflow:hidden; touch-action:none; margin:auto; width:fit-content; max-width:100% }
+.viewer img { touch-action:none; user-select:none; -webkit-user-drag:none; transform-origin:0 0 }
+@media(max-width:760px),(pointer:coarse) {
+  dialog .close { outline:none; box-shadow:none; border:0 }
+  dialog .close:focus-visible { color:var(--gold) }
+  dialog .viewer img { max-width:min(100%,calc(96vw - 24px)); max-height:calc(92dvh - 156px) }
+  dialog .bar { line-height:1.35; gap:8px }
+}

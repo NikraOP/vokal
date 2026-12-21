@@ -15,6 +15,9 @@ const menu = find('.menu');
 const header = find('header');
 menu.hidden = false;
 function showMenu(open) {
+  if (menu.getAttribute('aria-expanded') === String(open)) return;
+  document.documentElement.classList.toggle('menu-open',open);
+  document.querySelectorAll('main > section:not(.hero), footer, .hero .cover, .skip').forEach(el => {el.inert = open;});
   menu.setAttribute('aria-expanded', String(open));
   menu.firstChild.textContent = open ? 'Закрыть' : 'Меню';
 }
@@ -54,6 +57,7 @@ let current = 0;
 function displayPhoto(src, description) {
   fallback.href = src;
   fallback.hidden = true;
+  resetZoom();
   title.textContent = photo.alt = description;
   photo.src = src;
 }
@@ -150,17 +154,67 @@ dialog.addEventListener('keydown', event => {
   if (event.key === 'ArrowRight') go(current + 1);
   if (event.key === 'ArrowLeft') go(current - 1);
 });
-let swipe;
-photo.addEventListener('touchstart', event => {
-  swipe = event.touches.length === 1 ? event.touches[0] : null;
-}, { passive:true });
-photo.addEventListener('touchend', event => {
-  if (!swipe || controls.hidden) return;
-  const dx = event.changedTouches[0].clientX - swipe.clientX;
-  const dy = event.changedTouches[0].clientY - swipe.clientY;
-  if (Math.abs(dx) > Math.max(48, Math.abs(dy))) go(current + (dx < 0 ? 1 : -1));
-  swipe = null;
+
+// Gestures change only the image inside its fixed viewport.
+const viewport = photo.parentElement;
+let zoom = 1, px = 0, py = 0, pinch, finger, swipe;
+function setZoom(value, left, top) {
+  zoom = Math.min(5,Math.max(1,value));
+  px = Math.max(photo.clientWidth*(1-zoom),Math.min(0,left));
+  py = Math.max(photo.clientHeight*(1-zoom),Math.min(0,top));
+  photo.style.transform = 'translate3d('+px+'px,'+py+'px,0) scale('+zoom+')';
+}
+function resetZoom() {
+  pinch = finger = swipe = null;
+  setZoom(1,0,0);
+}
+function midpoint(touches) {
+  const [a,b]=touches, rect=viewport.getBoundingClientRect();
+  return {x:(a.clientX+b.clientX)/2-rect.left, y:(a.clientY+b.clientY)/2-rect.top,
+    distance:Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))};
+}
+viewport.addEventListener('touchstart', e => {
+  if (photo.hidden) return;
+  if (e.touches.length===2) {
+    const m=midpoint(e.touches);
+    pinch={scale:zoom, distance:m.distance, x:(m.x-px)/zoom,y:(m.y-py)/zoom};
+    swipe=finger=null;
+  } else if (e.touches.length===1) {
+    finger=e.touches[0];
+    swipe=zoom===1 ? finger : null;
+  }
+},{passive:true});
+viewport.addEventListener('touchmove',e=>{
+  if (photo.hidden) return;
+  if(e.cancelable) e.preventDefault();
+  if(pinch && e.touches.length===2) {
+    const m=midpoint(e.touches);
+    const scale=Math.min(5,Math.max(1,pinch.scale*m.distance/pinch.distance));
+    setZoom(scale,m.x-pinch.x*scale,m.y-pinch.y*scale);
+  } else if (finger && zoom>1 && e.touches.length===1) {
+    const t=e.touches[0];
+    setZoom(zoom,px+t.clientX-finger.clientX,py+t.clientY-finger.clientY);
+    finger=t;
+  }
+},{passive:false});
+viewport.addEventListener('touchend', e=>{
+  if(photo.hidden) return;
+  if(e.touches.length===1) { finger=e.touches[0]; pinch=swipe=null; return; }
+  if(swipe && !controls.hidden && zoom===1) {
+    const dx=e.changedTouches[0].clientX-swipe.clientX,dy=e.changedTouches[0].clientY-swipe.clientY;
+    if(Math.abs(dx)>Math.max(48,Math.abs(dy))) go(current+(dx<0?1:-1));
+  }
+  finger=swipe=pinch=null;
 });
+viewport.addEventListener('touchcancel',resetZoom);
+dialog.addEventListener('close',resetZoom);
+document.addEventListener('touchmove', e=>{
+  if(dialog.open && !photo.hidden && e.cancelable) e.preventDefault();
+},{passive:false});
+for(const event of ['gesturestart','gesturechange']) document.addEventListener(event,e=>{
+  if(dialog.open && !photo.hidden) e.preventDefault();
+},{passive:false});
+window.addEventListener('resize',()=>{ if(dialog.open && zoom>1) resetZoom(); });
 const bioPhoto = find('.bio-photo');
 new ResizeObserver(() => {
   if (!find('#bio details[open]') && window.innerWidth > 760)
@@ -233,6 +287,7 @@ document.querySelectorAll('a[href^="#"]').forEach(link => {
   if (!section) return;
   link.addEventListener('click', event => {
     if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button) return;
+    if (header.contains(link)) showMenu(false);
     if (event.detail === 0) return;
     event.preventDefault();
     if (location.hash !== link.hash) history.pushState(null,'',link.hash);
@@ -281,4 +336,26 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
     }
   });
   document.querySelectorAll('#afisha h2, #afisha .programme, #afisha .event, #bio .bio-title, #bio .bio-photo, #bio .bio-copy, #bio .bio-visual h3, #portfolio .portfolio-summary h2').forEach(item=>show.observe(item));
+}
+
+for (const panel of bioPanels) {
+  const summary=panel.querySelector('summary');
+  let motion, expanding=panel.open;
+  summary.addEventListener('click',event=>{
+    if (!matchMedia('(max-width:760px)').matches || !panel.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    event.preventDefault();
+    const start=panel.getBoundingClientRect().height;
+    expanding=motion ? !expanding : !panel.open;
+    if(motion) motion.cancel();
+    panel.style.overflow='hidden';
+    panel.open=expanding;
+    const end=panel.getBoundingClientRect().height;
+    panel.open=true;
+    motion=panel.animate([{height:start+'px'},{height:end+'px'}],{duration:310,easing:'cubic-bezier(.22,.7,.3,1)'});
+    motion.onfinish=()=>{
+      panel.open=expanding;
+      panel.style.overflow='';
+      motion=null;
+    };
+  });
 }
