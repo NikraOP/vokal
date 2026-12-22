@@ -689,21 +689,26 @@ dialog:has(.playlist:not([hidden])) video { width:100%; max-height:56dvh; aspect
 }
 
 /* Мобильная обложка, меню и безопасные поля экрана */
-html { background:var(--wine) }
+html,body { background:var(--wine) }
+main { background:var(--paper) }
+#past .event { padding-block:clamp(28px,2.1vw,40px) }
+.foot-1 .sign + small + .line { margin-left:auto }
 @media(max-width:760px) {
-  .hero { --mobile-width:min(calc(100% - 2 * var(--gutter)),480px); padding:env(safe-area-inset-top) 0 max(68px,16vw); justify-content:center }
+  .hero { --mobile-width:min(calc(100% - 2 * var(--gutter)),480px); padding:env(safe-area-inset-top) 0 max(68px,16vw); justify-content:flex-start }
   .hero .cover { display:contents }
   .hero .cover > :not(.portrait), .hero header { width:var(--mobile-width); margin-inline:auto; z-index:1; position:relative }
   .hero .cover .portrait { order:-1; width:min(var(--mobile-width),46svh); align-self:center; margin:clamp(34px,9vw,50px) auto clamp(16px,4.8vw,25px) }
   .hero .cover .portrait::before { width:85%; top:50% }
-  .hero header { z-index:5; min-height:58px }
+  .hero header { order:-2; z-index:5; min-height:64px; margin-bottom:auto }
   .hero .cover h1 { margin-top:28px; font-size:min(11.45vw,55px) }
   .hero .cover p { margin-top:22px; max-width:480px; padding:0 }
-  .hero .cover .actions { margin-top:24px; padding:0; display:grid; grid-template-columns:auto auto }
+  .hero .cover .actions { margin:24px auto auto; padding:0; display:grid; grid-template-columns:auto auto }
   .hero .music { bottom:0; width:min(104vw,560px) }
-  #contacts .music { bottom:18px; width:min(100%,560px) }
-  .contact { padding-bottom:clamp(108px,25vw,160px) }
-  footer .site-footer { padding-bottom:calc(24px + env(safe-area-inset-bottom)) }
+  #contacts .music { bottom:35px; width:min(100%,560px) }
+  .contact { padding-bottom:clamp(116px,28vw,170px) }
+  footer.foot-1 .site-footer { border-top:0; padding-block:8px calc(28px + env(safe-area-inset-bottom)) }
+  #past .event { padding-block:30px }
+  .foot-1 .site-footer small { min-width:0; flex:1 }
   .bio .bio-visual h3 { align-self:flex-start; margin:0 0 16px }
   .bio .bio-visual .bio-photo, .bio:has(details[open]) .bio-visual .bio-photo {
     width:100%; max-width:380px; height:auto; aspect-ratio:1/1.1; align-self:flex-start; margin-bottom:18px
@@ -712,22 +717,30 @@ html { background:var(--wine) }
   html.menu-open,html.menu-open body { overflow:hidden; overscroll-behavior:none }
   .menu-open .hero { overflow:visible }
   .menu-open .hero header .mark,.menu-open .hero header .menu {
-    position:fixed; top:calc(12px + env(safe-area-inset-top)); z-index:3; animation:none
+    position:fixed; top:calc(10px + env(safe-area-inset-top)); z-index:3; animation:none
   }
   .menu-open .hero header .mark { left:var(--gutter) }
   .menu-open .hero header .menu { right:var(--gutter) }
-  .menu[aria-expanded=true] + #nav {
+  .menu:not([hidden]) + #nav {
+    visibility:hidden; pointer-events:none; opacity:0;
     position:fixed; inset:0; z-index:2; height:100vh; height:100dvh; width:100%;
     background:var(--wine); display:flex; flex-direction:column; flex-wrap:nowrap;
     overflow:auto; overscroll-behavior:contain;
     padding:calc(80px + env(safe-area-inset-top)) var(--gutter) calc(32px + env(safe-area-inset-bottom))
   }
-  .menu[aria-expanded=true] + #nav a {
+  .menu[aria-expanded=true] + #nav { visibility:visible; pointer-events:auto; opacity:1 }
+  @media(prefers-reduced-motion:no-preference) {
+    .menu:not([hidden]) + #nav { transition:opacity .24s ease, visibility 0s .24s }
+    .menu[aria-expanded=true] + #nav { transition:opacity .38s ease }
+    .menu:not([hidden]) + #nav a { transform:translateY(12px); transition:transform .24s ease }
+    .menu[aria-expanded=true] + #nav a { transform:none; transition:transform .52s var(--ease) }
+  }
+  .menu:not([hidden]) + #nav a {
     flex:none; width:100%; min-height:clamp(54px,10svh,94px); font-size:clamp(26px,7.5vw,36px)
   }
-  .menu-open #nav a:first-child { margin-top:auto }
-  .menu-open #nav a:last-child { margin-bottom:auto; border-bottom:1px solid var(--light) }
-  .menu-open #nav::before { content:""; position:fixed; inset:0 0 auto; height:calc(68px + env(safe-area-inset-top)); z-index:2; background:var(--wine) }
+  .hero #nav a:first-child { margin-top:auto }
+  .hero #nav a:last-child { margin-bottom:auto; border-bottom:1px solid var(--light) }
+  .hero #nav::before { content:""; position:fixed; inset:0 0 auto; height:calc(68px + env(safe-area-inset-top)); z-index:2; background:var(--wine) }
   .hero .cover .portrait img { animation-delay:0s }
 }
 @media(max-width:760px) and (max-height:740px) {
